@@ -5,12 +5,19 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/TeguhA10/e-commerce-backend/internal/config"
 )
 
-func NewPostgres(cfg *config.Config) *pgxpool.Pool {
+func NewPostgres(
+	cfg *config.Config,
+) *pgxpool.Pool {
+
+	// ========================================
+	// DSN
+	// ========================================
 
 	dsn := fmt.Sprintf(
 		"postgres://%s:%s@%s:%s/%s?sslmode=%s",
@@ -22,8 +29,11 @@ func NewPostgres(cfg *config.Config) *pgxpool.Pool {
 		cfg.DBSSLMode,
 	)
 
-	db, err := pgxpool.New(
-		context.Background(),
+	// ========================================
+	// PARSE CONFIG
+	// ========================================
+
+	poolConfig, err := pgxpool.ParseConfig(
 		dsn,
 	)
 
@@ -31,7 +41,40 @@ func NewPostgres(cfg *config.Config) *pgxpool.Pool {
 		log.Fatal(err)
 	}
 
-	err = db.Ping(context.Background())
+	// ========================================
+	// FIX SUPABASE / PGBOUNCER
+	// ========================================
+
+	poolConfig.ConnConfig.DefaultQueryExecMode =
+		pgx.QueryExecModeSimpleProtocol
+
+	// ========================================
+	// OPTIONAL POOL CONFIG
+	// ========================================
+
+	poolConfig.MaxConns = 20
+	poolConfig.MinConns = 5
+
+	// ========================================
+	// CREATE POOL
+	// ========================================
+
+	db, err := pgxpool.NewWithConfig(
+		context.Background(),
+		poolConfig,
+	)
+
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	// ========================================
+	// TEST CONNECTION
+	// ========================================
+
+	err = db.Ping(
+		context.Background(),
+	)
 
 	if err != nil {
 		log.Fatal(err)

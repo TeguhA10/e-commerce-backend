@@ -30,6 +30,11 @@ type Config struct {
 	SMTPUsername string
 	SMTPPassword string
 	SMTPFrom     string
+
+	OTPExpireMinutes         int
+	OTPResendCooldownSeconds int
+	OTPMaxAttempts           int
+	OTPMaxResendPerHour      int
 }
 
 func LoadConfig() *Config {
@@ -62,5 +67,25 @@ func LoadConfig() *Config {
 		SMTPUsername: os.Getenv("SMTP_USERNAME"),
 		SMTPPassword: os.Getenv("SMTP_PASSWORD"),
 		SMTPFrom:     os.Getenv("SMTP_FROM"),
+
+		OTPExpireMinutes: getEnvInt(
+			"OTP_EXPIRE_MINUTES",
+			5,
+		),
+
+		OTPResendCooldownSeconds: getEnvInt(
+			"OTP_RESEND_COOLDOWN_SECONDS",
+			60,
+		),
+
+		OTPMaxAttempts: getEnvInt(
+			"OTP_MAX_ATTEMPTS",
+			5,
+		),
+
+		OTPMaxResendPerHour: getEnvInt(
+			"OTP_MAX_RESEND_PER_HOUR",
+			5,
+		),
 	}
 }

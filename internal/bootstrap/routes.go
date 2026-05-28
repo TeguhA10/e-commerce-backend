@@ -10,10 +10,14 @@ import (
 	authHandlerPkg "github.com/TeguhA10/e-commerce-backend/internal/domain/auth/handler"
 	authRepoPkg "github.com/TeguhA10/e-commerce-backend/internal/domain/auth/repository"
 	authServicePkg "github.com/TeguhA10/e-commerce-backend/internal/domain/auth/service"
-	"github.com/TeguhA10/e-commerce-backend/internal/infrastructure/mail"
 
 	"github.com/TeguhA10/e-commerce-backend/internal/middleware"
 	"github.com/TeguhA10/e-commerce-backend/internal/shared"
+
+	emailProviderPkg "github.com/TeguhA10/e-commerce-backend/internal/domain/notification/provider/email"
+	notificationRenderer "github.com/TeguhA10/e-commerce-backend/internal/domain/notification/renderer"
+	notificationRepoPkg "github.com/TeguhA10/e-commerce-backend/internal/domain/notification/repository"
+	notificationServicePkg "github.com/TeguhA10/e-commerce-backend/internal/domain/notification/service"
 )
 
 func RegisterRoutes(app *App) {
@@ -37,13 +41,27 @@ func RegisterRoutes(app *App) {
 
 	otpRepo := authRepoPkg.NewOTPRepository(
 		app.DB,
+		app.Config.OTPExpireMinutes,
+		app.Config.OTPResendCooldownSeconds,
+		app.Config.OTPMaxAttempts,
+		app.Config.OTPMaxResendPerHour,
 	)
 
 	smtpPort, _ := strconv.Atoi(
 		app.Config.SMTPPort,
 	)
 
-	mailService := mail.NewMailService(
+	notificationRepo := notificationRepoPkg.NewNotificationRepository(
+		app.DB,
+	)
+
+	templateRepo := notificationRepoPkg.NewTemplateRepository(
+		app.DB,
+	)
+
+	templateRenderer := notificationRenderer.NewTemplateRenderer()
+
+	emailProvider := emailProviderPkg.NewSMTPProvider(
 		app.Config.SMTPHost,
 		smtpPort,
 		app.Config.SMTPUsername,
@@ -51,10 +69,17 @@ func RegisterRoutes(app *App) {
 		app.Config.SMTPFrom,
 	)
 
+	notificationService := notificationServicePkg.NewNotificationService(
+		notificationRepo,
+		templateRepo,
+		templateRenderer,
+		emailProvider,
+	)
+
 	authService := authServicePkg.NewAuthService(
 		authRepo,
 		otpRepo,
-		mailService,
+		notificationService,
 		app.Config.JWTAccessSecret,
 		app.Config.JWTRefreshSecret,
 		app.Config.GoogleClientID,
@@ -79,6 +104,7 @@ func RegisterRoutes(app *App) {
 	)
 
 	protected.GET("/me", authHandler.Me)
+	protected.POST("/logout", authHandler.Logout)
 
 	_ = time.Minute
 }

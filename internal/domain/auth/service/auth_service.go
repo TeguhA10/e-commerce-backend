@@ -8,36 +8,36 @@ import (
 	authEntity "github.com/TeguhA10/e-commerce-backend/internal/domain/auth/entity"
 	"github.com/TeguhA10/e-commerce-backend/internal/domain/auth/repository"
 	"github.com/TeguhA10/e-commerce-backend/internal/domain/auth/utils"
+	"github.com/TeguhA10/e-commerce-backend/internal/domain/notification/service"
 	"github.com/TeguhA10/e-commerce-backend/internal/domain/user/entity"
-	"github.com/TeguhA10/e-commerce-backend/internal/infrastructure/mail"
 )
 
 type AuthService struct {
 	Repo    *repository.AuthRepository
 	OTPRepo *repository.OTPRepository
 
-	MailService    *mail.MailService
-	AccessSecret   string
-	RefreshSecret  string
-	GoogleClientID string
+	notificationService *service.NotificationService
+	AccessSecret        string
+	RefreshSecret       string
+	GoogleClientID      string
 }
 
 func NewAuthService(
 	repo *repository.AuthRepository,
 	otpRepo *repository.OTPRepository,
-	mailService *mail.MailService,
+	notificationService *service.NotificationService,
 	accessSecret string,
 	refreshSecret string,
 	googleClientID string,
 ) *AuthService {
 
 	return &AuthService{
-		Repo:           repo,
-		OTPRepo:        otpRepo,
-		MailService:    mailService,
-		AccessSecret:   accessSecret,
-		RefreshSecret:  refreshSecret,
-		GoogleClientID: googleClientID,
+		Repo:                repo,
+		OTPRepo:             otpRepo,
+		notificationService: notificationService,
+		AccessSecret:        accessSecret,
+		RefreshSecret:       refreshSecret,
+		GoogleClientID:      googleClientID,
 	}
 }
 
@@ -201,9 +201,14 @@ func (s *AuthService) Register(
 	// SEND EMAIL
 	// =========================
 
-	err = s.MailService.SendOTP(
+	err = s.notificationService.SendEmailTemplate(
+		nil,
 		email,
-		otp,
+		"EMAIL_VERIFY_OTP",
+		map[string]interface{}{
+			"name": name,
+			"otp":  otp,
+		},
 	)
 
 	if err != nil {
@@ -402,9 +407,14 @@ func (s *AuthService) RequestPasswordReset(
 		return err
 	}
 
-	err = s.MailService.SendOTP(
+	err = s.notificationService.SendEmailTemplate(
+		nil,
 		user.Email,
-		otp,
+		"EMAIL_VERIFY_OTP",
+		map[string]interface{}{
+			"name": user.Name,
+			"otp":  otp,
+		},
 	)
 
 	return err

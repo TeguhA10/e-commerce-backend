@@ -1,12 +1,10 @@
-package mail
+package email
 
 import (
-	"fmt"
-
 	gomail "github.com/wneessen/go-mail"
 )
 
-type MailService struct {
+type SMTPProvider struct {
 	Host     string
 	Port     int
 	Username string
@@ -14,15 +12,15 @@ type MailService struct {
 	From     string
 }
 
-func NewMailService(
+func NewSMTPProvider(
 	host string,
 	port int,
 	username string,
 	password string,
 	from string,
-) *MailService {
+) *SMTPProvider {
 
-	return &MailService{
+	return &SMTPProvider{
 		Host:     host,
 		Port:     port,
 		Username: username,
@@ -31,43 +29,45 @@ func NewMailService(
 	}
 }
 
-func (m *MailService) SendOTP(
-	email string,
-	code string,
+func (p *SMTPProvider) Send(
+	to string,
+	subject string,
+	body string,
 ) error {
 
 	message := gomail.NewMsg()
 
-	if err := message.From(m.From); err != nil {
+	if err := message.From(
+		p.From,
+	); err != nil {
 		return err
 	}
 
-	if err := message.To(email); err != nil {
+	if err := message.To(
+		to,
+	); err != nil {
 		return err
 	}
 
-	message.Subject(
-		"Kode Verifikasi",
-	)
+	message.Subject(subject)
 
 	message.SetBodyString(
 		gomail.TypeTextHTML,
-		fmt.Sprintf(`
-			<h2>Kode OTP Anda</h2>
-			<p>Kode:</p>
-			<h1>%s</h1>
-			<p>Berlaku 5 menit</p>
-		`, code),
+		body,
 	)
 
 	client, err := gomail.NewClient(
-		m.Host,
-		gomail.WithPort(m.Port),
+		p.Host,
+		gomail.WithPort(p.Port),
 		gomail.WithSMTPAuth(
 			gomail.SMTPAuthPlain,
 		),
-		gomail.WithUsername(m.Username),
-		gomail.WithPassword(m.Password),
+		gomail.WithUsername(
+			p.Username,
+		),
+		gomail.WithPassword(
+			p.Password,
+		),
 	)
 
 	if err != nil {
